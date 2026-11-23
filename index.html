@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL // HUD</title>
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @keyframes holoShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        .holo-border {
+            position: relative;
+            border-radius: 1rem;
+            background: #000000;
+        }
+        .holo-border::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 1rem.15rem;
+            background: linear-gradient(120deg, #00F5FF, #FF00E5, #9D00FF, #39FF14, #00F5FF);
+            background-size: 300% 300%;
+            animation: holoShift 8s ease infinite;
+            z-index: -1;
+            filter: blur(1px);
+        }
+
+        .glass-card {
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(0, 245, 255, 0.6);
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.25), inset 0 0 15px rgba(255, 0, 229, 0.1);
+        }
+
+        .neon-text-cyan {
+            color: #00F5FF;
+            text-shadow: 0 0 10px rgba(0, 245, 255, 0.6);
+        }
+
+        .neon-text-magenta {
+            color: #FF00E5;
+            text-shadow: 0 0 10px rgba(255, 0, 229, 0.6);
+        }
+
+        .neon-text-green {
+            color: #39FF14;
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
+        }
+
+        /* Scanline overlay */
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 99999;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-[#000000] text-[#00F5FF] font-mono min-h-screen p-4 md:p-8 select-none">
+
+    <!-- Top Header HUD -->
+    <header class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center border-b border-[#00F5FF]/30 pb-4 gap-4">
+        <div>
+            <h1 class="text-3xl md:text-4xl font-black tracking-widest bg-gradient-to-r from-[#00F5FF] via-[#FF00E5] to-[#39FF14] bg-clip-text text-transparent">
+                PIXEL // HUD
+            </h1>
+            <p class="text-xs text-[#00F5FF]/60 tracking-wider mt-1">ANDROID 17 QPR3 // UNROOTED SHIZUKU+ TELEMETRY</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 glass-card px-3 py-1.5 rounded-lg text-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#39FF14] animate-pulse"></span>
+                <span id="shizuku-status" class="text-white font-bold">SHIZUKU ACTIVE</span>
+            </div>
+            <button onclick="refreshData()" class="glass-card px-4 py-1.5 rounded-lg text-xs text-[#00F5FF] hover:bg-[#00F5FF]/10 transition cursor-pointer">
+                // SYNC
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <!-- Battery & Power HUD -->
+        <div class="holo-border p-5 glass-card flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-sm font-bold tracking-widest text-[#FF00E5]">POWER // BATTERY</h2>
+                    <span class="text-xs text-[#00F5FF]/60">sys/battery</span>
+                </div>
+                <div class="my-6 text-center">
+                    <div id="bat-level" class="text-5xl font-black neon-text-cyan">--%</div>
+                    <div id="bat-status" class="text-xs text-[#39FF14] mt-2 tracking-widest">DISCHARGING // STABLE</div>
+                </div>
+                <div class="space-y-2 text-xs border-t border-[#00F5FF]/20 pt-4">
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Voltage:</span>
+                        <span id="bat-voltage" class="text-white">-- mV</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Current Draw:</span>
+                        <span id="bat-current" class="text-white">-- mA</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Health:</span>
+                        <span id="bat-health" class="text-white">GOOD</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6">
+                <div class="w-full bg-[#000000] border border-[#00F5FF]/30 h-2 rounded-full overflow-hidden">
+                    <div id="bat-bar" class="bg-gradient-to-r from-[#00F5FF] to-[#FF00E5] h-full w-0 transition-all duration-500"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thermal HUD -->
+        <div class="holo-border p-5 glass-card flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-sm font-bold tracking-widest text-[#00F5FF]">THERMALS // SOC</h2>
+                    <span class="text-xs text-[#00F5FF]/60">hwmon/thermal</span>
+                </div>
+                <div class="my-6 text-center">
+                    <div id="soc-temp" class="text-5xl font-black neon-text-green">--°C</div>
+                    <div class="text-xs text-[#00F5FF]/60 mt-2 tracking-widest">TENSOR G3 // CORE ARRAY</div>
+                </div>
+                <div id="thermal-zones" class="space-y-2 text-xs border-t border-[#00F5FF]/20 pt-4">
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Battery Temp:</span>
+                        <span id="thermal-battery" class="text-white">--°C</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Skin Sensor:</span>
+                        <span id="thermal-skin" class="text-white">--°C</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">CPU Cluster:</span>
+                        <span id="thermal-cpu" class="text-white">--°C</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 text-[10px] text-[#00F5FF]/50 text-center">
+                THROTTLING STATUS: NOMINAL
+            </div>
+        </div>
+
+        <!-- System & Display HUD -->
+        <div class="holo-border p-5 glass-card flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-sm font-bold tracking-widest text-[#9D00FF]">ACTIVE // DISPLAY</h2>
+                    <span class="text-xs text-[#00F5FF]/60">dumpsys window</span>
+                </div>
+                <div class="my-4">
+                    <div class="text-[10px] text-[#00F5FF]/60 uppercase">Top Activity</div>
+                    <div id="top-activity" class="text-xs font-bold text-[#FF00E5] truncate mt-1 bg-black/40 p-2 rounded border border-[#FF00E5]/20">
+                        com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+                    </div>
+                </div>
+                <div class="space-y-2 text-xs border-t border-[#00F5FF]/20 pt-4">
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Display Res:</span>
+                        <span id="disp-res" class="text-white">1440x3120</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">Density:</span>
+                        <span id="disp-density" class="text-white">560 dpi</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#00F5FF]/60">ADB Link:</span>
+                        <span class="text-[#39FF14]">LOCAL_SOCKET</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 text-[10px] text-[#00F5FF]/50 text-center">
+                UNROOTED SHIZUKU BRIDGE OK
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Quick Actions Control Deck -->
+    <section class="max-w-6xl mx-auto mt-6">
+        <div class="holo-border p-6 glass-card">
+            <h2 class="text-sm font-bold tracking-widest mb-4 text-[#00F5FF] flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#00F5FF]"></span>
+                QUICK SHELL ACTIONS (SHIZUKU + AUTORISH)
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button onclick="executeAction('wm density reset')" class="glass-card py-3 px-4 rounded-xl text-xs font-bold text-white hover:text-[#00F5FF] hover:border-[#00F5FF] transition cursor-pointer flex flex-col items-center gap-1">
+                    <span class="text-base">📐</span>
+                    RESET DENSITY
+                </button>
+                <button onclick="executeAction('input keyevent 26')" class="glass-card py-3 px-4 rounded-xl text-xs font-bold text-white hover:text-[#FF00E5] hover:border-[#FF00E5] transition cursor-pointer flex flex-col items-center gap-1">
+                    <span class="text-base">⚡</span>
+                    POWER TOGGLE
+                </button>
+                <button onclick="executeAction('am stack list')" class="glass-card py-3 px-4 rounded-xl text-xs font-bold text-white hover:text-[#39FF14] hover:border-[#39FF14] transition cursor-pointer flex flex-col items-center gap-1">
+                    <span class="text-base">📊</span>
+                    DUMP ACTIVITIES
+                </button>
+                <button onclick="executeAction('cmd overlay list')" class="glass-card py-3 px-4 rounded-xl text-xs font-bold text-white hover:text-[#9D00FF] hover:border-[#9D00FF] transition cursor-pointer flex flex-col items-center gap-1">
+                    <span class="text-base">🎨</span>
+                    LIST OVERLAYS
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Console Log Drawer -->
+    <footer class="max-w-6xl mx-auto mt-6">
+        <div class="holo-border p-4 glass-card font-mono text-xs">
+            <div class="flex justify-between items-center mb-2 border-b border-[#00F5FF]/20 pb-2">
+                <span class="text-[#00F5FF]/70">// TELEMETRY_STREAM.log</span>
+                <span id="log-timestamp" class="text-[10px] text-[#00F5FF]/50">--:--:--</span>
+            </div>
+            <div id="console-output" class="text-[#39FF14] h-20 overflow-y-auto text-[11px] space-y-1">
+                [SYSTEM] HUD initialized successfully. Waiting for JSON telemetry sync...
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function logMessage(msg) {
+            const output = document.getElementById('console-output');
+            const time = new Date().toLocaleTimeString();
+            document.getElementById('log-timestamp').textContent = time;
+            output.innerHTML += `<div>> [${time}] ${msg}</div>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function refreshData() {
+            logMessage("Syncing telemetry from termux-hud.json...");
+            try {
+                // In local setup or file server, fetches generated json
+                const response = await fetch('./termux-hud.json');
+                if (!response.ok) throw new Error("JSON telemetry not found. Run termux-hud.sh in Termux.");
+                const data = await response.json();
+                
+                // Update Battery
+                document.getElementById('bat-level').textContent = data.battery.level + '%';
+                document.getElementById('bat-bar').style.width = data.battery.level + '%';
+                document.getElementById('bat-voltage').textContent = data.battery.voltage + ' mV';
+                document.getElementById('bat-current').textContent = data.battery.current + ' mA';
+                document.getElementById('bat-status').textContent = data.battery.status;
+
+                // Update Thermals
+                document.getElementById('soc-temp').textContent = data.thermals.soc + '°C';
+                document.getElementById('thermal-battery').textContent = data.thermals.battery + '°C';
+                document.getElementById('thermal-skin').textContent = data.thermals.skin + '°C';
+                document.getElementById('thermal-cpu').textContent = data.thermals.cpu + '°C';
+
+                // Update Display / Top Activity
+                document.getElementById('top-activity').textContent = data.display.top_activity;
+                document.getElementById('disp-res').textContent = data.display.resolution;
+                document.getElementById('disp-density').textContent = data.display.density + ' dpi';
+
+                logMessage("Telemetry sync complete.");
+            } catch (err) {
+                logMessage("WARNING: " + err.message);
+                // Fallback simulation data for demo
+                simulateFallbackData();
+            }
+        }
+
+        function simulateFallbackData() {
+            document.getElementById('bat-level').textContent = '84%';
+            document.getElementById('bat-bar').style.width = '84%';
+            document.getElementById('bat-voltage').textContent = '4120 mV';
+            document.getElementById('bat-current').textContent = '-340 mA';
+            document.getElementById('soc-temp').textContent = '36.5°C';
+            document.getElementById('thermal-battery').textContent = '31.2°C';
+            document.getElementById('thermal-skin').textContent = '34.0°C';
+            document.getElementById('thermal-cpu').textContent = '38.1°C';
+            logMessage("Loaded fallback demo telemetry.");
+        }
+
+        function executeAction(cmd) {
+            logMessage(`Executing via Shizuku/autorish: ${cmd}`);
+            alert(`Command queued for autorish execution:\n\nautorish -c "${cmd}"`);
+        }
+
+        // Auto refresh every 5 seconds
+        setInterval(refreshData, 5000);
+        window.onload = refreshData;
+    </script>
+</body>
+</html>
